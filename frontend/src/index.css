@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+:root {
+  background-color: #f8fafc;
+}
+
+.dark :root {
+  background-color: #0f172a;
+  color: #f8fafc;
+}

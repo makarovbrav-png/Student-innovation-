@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment Variables
+.env
+backend/.env
+
+# Build Artifacts
+dist/
+build/
+frontend/dist/
+
+# Logs
+*.log
+backend/*.log
+frontend/*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
