@@ -1,44 +1,43 @@
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useState, useContext, useRef, useEffect } from 'react';
 
 const MusicContext = createContext();
 
 export const MusicProvider = ({ children }) => {
     const [currentTrack, setCurrentTrack] = useState(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [volume, setVolume] = useState(50);
+    const [volume, setVolume] = useState(0.5);
+    const [mode, setMode] = useState('focus'); // focus, lofi, ambient
+    const [queue, setQueue] = useState([]);
     const [progress, setProgress] = useState(0);
     const [duration, setDuration] = useState(0);
+
     const audioRef = useRef(new Audio());
 
     useEffect(() => {
         const audio = audioRef.current;
 
         const updateProgress = () => {
-            setProgress((audio.currentTime / audio.duration) * 100 || 0);
+            setProgress(audio.currentTime);
+            setDuration(audio.duration || 0);
         };
 
-        const onEnded = () => {
+        const handleEnded = () => {
             setIsPlaying(false);
-            setProgress(0);
-        };
-
-        const onLoadedMetadata = () => {
-            setDuration(audio.duration);
+            // In a real app, play next track
         };
 
         audio.addEventListener('timeupdate', updateProgress);
-        audio.addEventListener('ended', onEnded);
-        audio.addEventListener('loadedmetadata', onLoadedMetadata);
+        audio.addEventListener('ended', handleEnded);
 
         return () => {
             audio.removeEventListener('timeupdate', updateProgress);
-            audio.removeEventListener('ended', onEnded);
-            audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+            audio.removeEventListener('ended', handleEnded);
+            audio.pause();
         };
     }, []);
 
     useEffect(() => {
-        audioRef.current.volume = volume / 100;
+        audioRef.current.volume = volume;
     }, [volume]);
 
     const playTrack = (track) => {
@@ -46,7 +45,7 @@ export const MusicProvider = ({ children }) => {
             togglePlay();
         } else {
             setCurrentTrack(track);
-            audioRef.current.src = track.url || 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'; // Fallback
+            audioRef.current.src = track.url;
             audioRef.current.play();
             setIsPlaying(true);
         }
@@ -63,16 +62,15 @@ export const MusicProvider = ({ children }) => {
         setIsPlaying(!isPlaying);
     };
 
-    const seek = (val) => {
-        const time = (val / 100) * audioRef.current.duration;
+    const seek = (time) => {
         audioRef.current.currentTime = time;
-        setProgress(val);
+        setProgress(time);
     };
 
     return (
         <MusicContext.Provider value={{
-            currentTrack, isPlaying, volume, progress, duration,
-            setVolume, playTrack, togglePlay, seek
+            currentTrack, isPlaying, volume, mode, queue, progress, duration,
+            setVolume, setMode, setQueue, playTrack, togglePlay, seek
         }}>
             {children}
         </MusicContext.Provider>

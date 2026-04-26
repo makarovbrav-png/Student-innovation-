@@ -57,6 +57,14 @@ export const papersService = {
     uploadPaper: (paperData) => api.post('/papers', paperData),
 };
 
+export const socialService = {
+    getQuestions: () => api.get('/social/questions'),
+    addQuestion: (data) => api.post('/social/questions', data),
+    getAnswers: (qId) => api.get(`/social/questions/${qId}/answers`),
+    addAnswer: (qId, data) => api.post(`/social/questions/${qId}/answers`, data),
+    getLeaderboard: () => api.get('/social/leaderboard'),
+};
+
 export const flashcardService = {
     getFlashcards: () => api.get('/flashcards'),
     addFlashcard: (card) => api.post('/flashcards', card),

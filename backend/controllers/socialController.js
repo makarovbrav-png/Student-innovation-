@@ -1,56 +1,66 @@
 const db = require('../config/db');
 
-exports.getGroups = async (req, res) => {
+exports.getQuestions = async (req, res) => {
     try {
-        const [groups] = await db.execute(
-            'SELECT g.* FROM study_groups g JOIN group_members gm ON g.id = gm.group_id WHERE gm.user_id = ?',
-            [req.user.id]
+        const [questions] = await db.execute(
+            'SELECT q.*, u.username, s.name as subject_name FROM questions q JOIN users u ON q.user_id = u.id LEFT JOIN subjects s ON q.subject_id = s.id ORDER BY q.created_at DESC'
         );
-        res.json(groups);
+        res.json(questions);
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');
     }
 };
 
-exports.getMessages = async (req, res) => {
-    const { groupId } = req.params;
-    try {
-        const [messages] = await db.execute(
-            'SELECT m.*, u.username FROM messages m JOIN users u ON m.sender_id = u.id WHERE m.group_id = ? ORDER BY m.sent_at ASC',
-            [groupId]
-        );
-        res.json(messages);
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server error');
-    }
-};
-
-exports.sendMessage = async (req, res) => {
-    const { group_id, content } = req.body;
+exports.addQuestion = async (req, res) => {
+    const { title, content, subject_id } = req.body;
     try {
         const [result] = await db.execute(
-            'INSERT INTO messages (group_id, sender_id, content) VALUES (?, ?, ?)',
-            [group_id, req.user.id, content]
+            'INSERT INTO questions (user_id, title, content, subject_id) VALUES (?, ?, ?, ?)',
+            [req.user.id, title, content, subject_id]
         );
-        res.json({ id: result.insertId, group_id, sender_id: req.user.id, content });
+        res.json({ id: result.insertId, title, content, subject_id });
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');
     }
 };
 
-exports.createGroup = async (req, res) => {
-    const { name, description } = req.body;
+exports.getAnswers = async (req, res) => {
+    try {
+        const [answers] = await db.execute(
+            'SELECT a.*, u.username FROM answers a JOIN users u ON a.user_id = u.id WHERE a.question_id = ? ORDER BY a.created_at ASC',
+            [req.params.id]
+        );
+        res.json(answers);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+};
+
+exports.addAnswer = async (req, res) => {
+    const { content } = req.body;
     try {
         const [result] = await db.execute(
-            'INSERT INTO study_groups (name, description, created_by) VALUES (?, ?, ?)',
-            [name, description, req.user.id]
+            'INSERT INTO answers (question_id, user_id, content) VALUES (?, ?, ?)',
+            [req.params.id, req.user.id, content]
         );
-        const groupId = result.insertId;
-        await db.execute('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)', [groupId, req.user.id]);
-        res.json({ id: groupId, name, description });
+        // Reward user with points for answering
+        await db.execute('UPDATE users SET points = points + 10 WHERE id = ?', [req.user.id]);
+        res.json({ id: result.insertId, content });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+};
+
+exports.getLeaderboard = async (req, res) => {
+    try {
+        const [users] = await db.execute(
+            'SELECT id, username, points FROM users ORDER BY points DESC LIMIT 10'
+        );
+        res.json(users);
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');

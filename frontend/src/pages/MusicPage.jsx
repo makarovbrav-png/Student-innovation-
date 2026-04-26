@@ -1,143 +1,181 @@
 import React, { useState, useEffect } from 'react';
-import { Music, Play, Heart, Share2, MoreVertical, Disc, Headphones, Sparkles, Pause } from 'lucide-react';
-import { musicService } from '../services/api';
+import {
+    Play, Pause, SkipBack, SkipForward, Volume2,
+    Music, Heart, List, Share2, Sparkles,
+    CloudRain, Coffee, Zap, Brain, Upload,
+    Disc, Search
+} from 'lucide-react';
 import { useMusic } from '../context/MusicContext';
+import { musicService } from '../services/api';
 
 const MusicPage = () => {
-  const [selectedMode, setSelectedMode] = useState('deep focus');
+  const { currentTrack, isPlaying, playTrack, togglePlay, mode, setMode } = useMusic();
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { currentTrack, isPlaying, playTrack, togglePlay } = useMusic();
-
-  const modes = [
-    { id: 'deep focus', label: 'Deep Focus', icon: Disc, desc: 'Lofi & Ambient for concentration' },
-    { id: 'light study', label: 'Light Study', icon: Headphones, desc: 'Soft acoustic & classical' },
-    { id: 'revision', label: 'Revision', icon: Sparkles, desc: 'Upbeat tracks for active recall' },
-  ];
 
   useEffect(() => {
     fetchTracks();
-  }, [selectedMode]);
+  }, [mode]);
 
   const fetchTracks = async () => {
     setLoading(true);
     try {
-      const res = await musicService.getTracks(selectedMode);
+      const res = await musicService.getTracks(mode);
       setTracks(res.data);
     } catch (err) {
       console.error('Failed to fetch tracks', err);
-      // Fallback for demo
-      setTracks([
-          { id: 1, title: 'Lofi Study Mix', artist: 'Chill Beats', duration: 180, mode: 'deep focus' },
-          { id: 2, title: 'Rainy Night', artist: 'Ambient', duration: 300, mode: 'deep focus' }
-      ]);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="space-y-8 pb-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Focus Music Engine</h1>
-          <p className="text-slate-500 mt-1">Smarter audio designed for productivity.</p>
-        </div>
-        <div className="flex gap-2">
-            <button className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">Your Library</button>
-            <button className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 shadow-sm transition-colors">Create Playlist</button>
-        </div>
-      </div>
+  const modes = [
+    { id: 'focus', name: 'Deep Focus', icon: <Zap size={20} />, color: 'from-amber-400 to-orange-600', description: 'Binaural beats and high-frequency tones for peak concentration.' },
+    { id: 'lofi', name: 'Chill Lofi', icon: <Coffee size={20} />, color: 'from-indigo-400 to-purple-600', description: 'Low-fidelity hip hop beats for a relaxed study environment.' },
+    { id: 'ambient', name: 'Nature Ambient', icon: <CloudRain size={20} />, color: 'from-emerald-400 to-teal-600', description: 'Immersive nature sounds and white noise to drown distractions.' },
+  ];
 
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Hero Section - Smart Mode Selection */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {modes.map((mode) => (
-          <div
-            key={mode.id}
-            onClick={() => setSelectedMode(mode.id)}
-            className={`p-6 rounded-2xl border-2 cursor-pointer transition-all ${
-              selectedMode === mode.id
-                ? 'border-primary-500 bg-primary-50/50 ring-4 ring-primary-500/10'
-                : 'border-white bg-white hover:border-slate-200'
+        {modes.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setMode(m.id)}
+            className={`relative overflow-hidden p-8 rounded-[2.5rem] text-left transition-all group ${
+              mode === m.id ? 'ring-4 ring-primary-500/20 shadow-2xl scale-[1.02]' : 'hover:scale-[1.01]'
             }`}
           >
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${
-                selectedMode === mode.id ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-500'
-            }`}>
-              <mode.icon size={24} />
+            <div className={`absolute inset-0 bg-gradient-to-br opacity-90 transition-opacity ${m.color} ${mode === m.id ? 'opacity-100' : 'opacity-80'}`}></div>
+            <div className="relative z-10 text-white">
+              <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-6 shadow-inner">
+                {m.icon}
+              </div>
+              <h3 className="text-xl font-black mb-2 tracking-tight">{m.name}</h3>
+              <p className="text-xs font-medium opacity-80 leading-relaxed">{m.description}</p>
             </div>
-            <h3 className="font-bold text-slate-900">{mode.label}</h3>
-            <p className="text-xs text-slate-500 mt-1">{mode.desc}</p>
-          </div>
+            {mode === m.id && (
+              <div className="absolute top-8 right-8 z-10 text-white animate-pulse">
+                <div className="flex gap-1 items-end h-4">
+                  <div className="w-1 bg-white animate-music-bar-1 rounded-full"></div>
+                  <div className="w-1 bg-white animate-music-bar-2 rounded-full h-full"></div>
+                  <div className="w-1 bg-white animate-music-bar-3 rounded-full"></div>
+                </div>
+              </div>
+            )}
+          </button>
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-            <h3 className="font-bold text-slate-900">Recommended for {selectedMode}</h3>
-            <button className="text-sm font-medium text-primary-600 hover:underline">View All</button>
-        </div>
-        <div className="p-2 min-h-[300px]">
+      <div className="flex gap-8">
+        {/* Track List */}
+        <div className="flex-1 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="p-8 border-b border-slate-100 flex justify-between items-center">
+            <div className="flex items-center gap-4">
+                <Disc className={`text-primary-600 ${isPlaying ? 'animate-spin-slow' : ''}`} />
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Focus Playlist</h2>
+            </div>
+            <div className="flex gap-2">
+                <button className="flex items-center gap-2 px-4 py-2 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition-all">
+                    <Upload size={14} /> Upload Audio
+                </button>
+                <button className="p-2 text-slate-400 hover:bg-slate-50 rounded-xl transition-colors">
+                    <Search size={20} />
+                </button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto max-h-[500px]">
             {loading ? (
-                <div className="p-12 text-center text-slate-400">Loading tracks...</div>
-            ) : tracks.length > 0 ? (
-                <table className="w-full text-left">
-                    <thead>
-                        <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50">
-                            <th className="px-4 py-3 w-12 text-center">#</th>
-                            <th className="px-4 py-3">Title</th>
-                            <th className="px-4 py-3">Artist</th>
-                            <th className="px-4 py-3">Plays</th>
-                            <th className="px-4 py-3 text-right">Time</th>
-                            <th className="px-4 py-3 w-20"></th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                        {tracks.map((track, i) => {
-                            const isCurrent = currentTrack?.id === track.id;
-                            return (
-                                <tr key={track.id}
-                                    className={`group hover:bg-slate-50 transition-colors cursor-pointer ${isCurrent ? 'bg-primary-50/30' : ''}`}
-                                    onClick={() => playTrack(track)}
-                                >
-                                    <td className="px-4 py-4 text-center">
-                                        {isCurrent && isPlaying ? (
-                                            <Pause size={14} className="text-primary-600 mx-auto" />
-                                        ) : (
-                                            <>
-                                                <span className={`text-xs font-medium ${isCurrent ? 'text-primary-600' : 'text-slate-400'} group-hover:hidden`}>{i + 1}</span>
-                                                <Play size={14} className="hidden group-hover:inline-block text-primary-600 mx-auto" />
-                                            </>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-slate-100 rounded flex items-center justify-center">
-                                                <Music size={16} className={isCurrent ? 'text-primary-600' : 'text-slate-400'} />
-                                            </div>
-                                            <span className={`font-bold text-sm ${isCurrent ? 'text-primary-600' : 'text-slate-800'}`}>{track.title}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-4 text-sm text-slate-500">{track.artist}</td>
-                                    <td className="px-4 py-4 text-sm text-slate-400">1.2K</td>
-                                    <td className="px-4 py-4 text-sm text-slate-400 text-right font-mono">{Math.floor(track.duration / 60)}:{String(track.duration % 60).padStart(2, '0')}</td>
-                                    <td className="px-4 py-4">
-                                        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            <button className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Heart size={16} /></button>
-                                            <button className="p-2 text-slate-400 hover:text-primary-600 transition-colors"><Share2 size={16} /></button>
-                                            <button className="p-2 text-slate-400 hover:text-slate-600 transition-colors"><MoreVertical size={16} /></button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
+                <div className="p-12 text-center text-slate-400 font-medium">Tuning into the frequencies...</div>
             ) : (
-                <div className="p-12 text-center text-slate-400 flex flex-col items-center gap-4">
-                    <Music size={32} className="opacity-20" />
-                    <p>No tracks found for this mode yet. Try another!</p>
+                <div className="divide-y divide-slate-50">
+                    {tracks.map((track) => (
+                        <div
+                            key={track.id}
+                            onClick={() => playTrack(track)}
+                            className={`p-6 flex items-center justify-between hover:bg-slate-50 transition-all cursor-pointer group ${
+                                currentTrack?.id === track.id ? 'bg-primary-50/50' : ''
+                            }`}
+                        >
+                            <div className="flex items-center gap-6">
+                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all ${
+                                    currentTrack?.id === track.id ? 'bg-primary-600 text-white shadow-lg' : 'bg-slate-100 text-slate-400 group-hover:bg-primary-100 group-hover:text-primary-600'
+                                }`}>
+                                    {currentTrack?.id === track.id && isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+                                </div>
+                                <div>
+                                    <h4 className={`font-bold text-sm ${currentTrack?.id === track.id ? 'text-primary-600' : 'text-slate-900'}`}>{track.title}</h4>
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{track.artist}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-8">
+                                <span className="text-xs font-bold text-slate-400 font-mono">
+                                    {Math.floor(track.duration / 60)}:{(track.duration % 60).toString().padStart(2, '0')}
+                                </span>
+                                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                                        <Heart size={16} />
+                                    </button>
+                                    <button className="p-2 text-slate-400 hover:text-primary-600 transition-colors">
+                                        <Share2 size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                    {tracks.length === 0 && (
+                        <div className="p-12 text-center flex flex-col items-center gap-4">
+                            <Music size={48} className="text-slate-100" />
+                            <p className="text-slate-400 text-sm font-medium">No tracks found for this mode.</p>
+                        </div>
+                    )}
                 </div>
             )}
+          </div>
+        </div>
+
+        {/* Sidebar Features */}
+        <div className="w-80 flex flex-col gap-6">
+            <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[2.5rem] p-8 text-white shadow-xl relative overflow-hidden">
+                <Sparkles className="absolute -top-4 -right-4 text-white/5 w-32 h-32 rotate-12" />
+                <h3 className="text-xl font-black mb-4 flex items-center gap-2">
+                    <Brain className="text-primary-400" /> AI Generator
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6 font-medium">
+                    Our AI can generate a unique ambient soundscape tailored specifically to your current subject and mood.
+                </p>
+                <button className="w-full py-4 bg-primary-600 hover:bg-primary-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-primary-900/50">
+                    Generate My Sound
+                </button>
+            </div>
+
+            <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">
+                <h3 className="font-black text-slate-900 mb-6 flex items-center gap-2">
+                    <Heart size={18} className="text-red-500" /> Your Favorites
+                </h3>
+                <div className="space-y-4">
+                    <div className="flex items-center gap-4 group cursor-pointer">
+                        <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-red-50 group-hover:text-red-500 transition-colors">
+                            <Music size={18} />
+                        </div>
+                        <div className="flex-1">
+                            <h4 className="text-xs font-bold text-slate-900">Midnight Lo-fi</h4>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">1,204 Likes</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4 group cursor-pointer">
+                        <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-red-50 group-hover:text-red-500 transition-colors">
+                            <Music size={18} />
+                        </div>
+                        <div className="flex-1">
+                            <h4 className="text-xs font-bold text-slate-900">Alpha Waves</h4>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">842 Likes</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 const db = require('../config/db');
 
 exports.getTracks = async (req, res) => {
-    const { mode } = req.query;
+    const { mode } = req.query; // 'focus', 'lofi', 'ambient'
     try {
         let query = 'SELECT * FROM tracks';
         let params = [];
@@ -30,26 +30,13 @@ exports.getPlaylists = async (req, res) => {
     }
 };
 
-exports.getPlaylistTracks = async (req, res) => {
-    try {
-        const [tracks] = await db.execute(
-            'SELECT t.* FROM tracks t JOIN playlist_tracks pt ON t.id = pt.track_id WHERE pt.playlist_id = ?',
-            [req.params.playlistId]
-        );
-        res.json(tracks);
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server error');
-    }
-};
-
 exports.getUserPreferences = async (req, res) => {
     try {
-        const [prefs] = await db.execute('SELECT * FROM user_music_preferences WHERE user_id = ?', [req.user.id]);
-        if (prefs.length === 0) {
-            return res.json({ preferred_mode: 'light study', volume: 50 });
-        }
-        res.json(prefs[0]);
+        const [prefs] = await db.execute(
+            'SELECT * FROM user_music_preferences WHERE user_id = ?',
+            [req.user.id]
+        );
+        res.json(prefs[0] || {});
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');
@@ -57,13 +44,34 @@ exports.getUserPreferences = async (req, res) => {
 };
 
 exports.updateUserPreferences = async (req, res) => {
-    const { preferred_mode, last_track_id, volume } = req.body;
+    const { favorite_genre, focus_mode_pref } = req.body;
     try {
-        await db.execute(
-            'INSERT INTO user_music_preferences (user_id, preferred_mode, last_track_id, volume) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE preferred_mode = VALUES(preferred_mode), last_track_id = VALUES(last_track_id), volume = VALUES(volume)',
-            [req.user.id, preferred_mode, last_track_id, volume]
-        );
+        const [existing] = await db.execute('SELECT id FROM user_music_preferences WHERE user_id = ?', [req.user.id]);
+        if (existing.length > 0) {
+            await db.execute(
+                'UPDATE user_music_preferences SET favorite_genre = ?, focus_mode_pref = ? WHERE user_id = ?',
+                [favorite_genre, focus_mode_pref, req.user.id]
+            );
+        } else {
+            await db.execute(
+                'INSERT INTO user_music_preferences (user_id, favorite_genre, focus_mode_pref) VALUES (?, ?, ?)',
+                [req.user.id, favorite_genre, focus_mode_pref]
+            );
+        }
         res.json({ msg: 'Preferences updated' });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+};
+
+exports.getPlaylistTracks = async (req, res) => {
+    try {
+        const [tracks] = await db.execute(
+            'SELECT t.* FROM tracks t JOIN playlist_tracks pt ON t.id = pt.track_id WHERE pt.playlist_id = ?',
+            [req.params.playlistId]
+        );
+        res.json(tracks);
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');

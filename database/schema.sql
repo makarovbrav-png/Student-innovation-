@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     profile_pic_url VARCHAR(255),
+    points INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX (email)
@@ -17,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- Subjects Table
 CREATE TABLE IF NOT EXISTS subjects (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+    user_id INT, -- NULL for global/system subjects
     name VARCHAR(100) NOT NULL,
     color_code VARCHAR(10),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -137,7 +138,7 @@ CREATE TABLE IF NOT EXISTS tracks (
     title VARCHAR(255) NOT NULL,
     artist VARCHAR(100),
     url VARCHAR(255) NOT NULL,
-    mode ENUM('deep focus', 'light study', 'revision') NOT NULL,
+    mode ENUM('focus', 'lofi', 'ambient') NOT NULL,
     duration INT, -- in seconds
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -165,9 +166,45 @@ CREATE TABLE IF NOT EXISTS playlist_tracks (
 -- User Music Preferences
 CREATE TABLE IF NOT EXISTS user_music_preferences (
     user_id INT PRIMARY KEY,
-    preferred_mode ENUM('deep focus', 'light study', 'revision'),
-    last_track_id INT,
-    volume INT DEFAULT 50,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (last_track_id) REFERENCES tracks(id) ON DELETE SET NULL
+    favorite_genre VARCHAR(50),
+    focus_mode_pref ENUM('focus', 'lofi', 'ambient'),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- Social Q&A
+CREATE TABLE IF NOT EXISTS questions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    subject_id INT,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    status ENUM('open', 'resolved') DEFAULT 'open',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (subject_id) REFERENCES subjects(id)
+);
+
+CREATE TABLE IF NOT EXISTS answers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    question_id INT NOT NULL,
+    user_id INT NOT NULL,
+    content TEXT NOT NULL,
+    is_accepted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (question_id) REFERENCES questions(id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Seed tracks
+INSERT INTO tracks (title, artist, url, duration, mode) VALUES
+('Deep Focus Beats', 'LoFi Student', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', 360, 'focus'),
+('Ambient Rain', 'Nature Sounds', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', 300, 'ambient'),
+('Study Session', 'Acoustic Soul', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3', 240, 'lofi'),
+('Brain Waves', 'Binaural Beats', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3', 420, 'focus');
+
+-- Seed subjects
+INSERT INTO subjects (name, color_code) VALUES
+('Mathematics', '#3b82f6'),
+('Physics', '#8b5cf6'),
+('Computer Science', '#10b981'),
+('Biology', '#f59e0b');
